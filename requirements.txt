@@ -1,13 +1,16 @@
 
 # Part 1: FastAPI & Data Validation
-fastapi[standard]
-pydantic
+fastapi[standard]==0.165.0
+pydantic==2.12.5
 
 # Part 2: Ollama API Integration (Local & Cloud)
-requests
-python-dotenv
+requests==2.34.2
+python-dotenv==1.2.4
 
-uvicorn
-langgraph
-crewai
+uvicorn==0.54.0
+langgraph==1.2.24
+crewai==1.15.45
 # crewai[tools]
+langchain-openai==1.8.5
+pydantic-settings==2.16.3
+groq==1.7.0
