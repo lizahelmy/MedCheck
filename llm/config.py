@@ -1,20 +1,34 @@
-import os
 from dataclasses import dataclass
 
-PROVIDERS = {
+from settings import settings
+
+PROVIDER_BASE_URLS = {
     "groq": "https://api.groq.com/openai/v1",
     "openrouter": "https://openrouter.ai/api/v1",
     "ollama": "http://localhost:11434/v1",
 }
 
-@dataclass
+
+@dataclass(frozen=True)
 class LLMConfig:
-    provider: str = os.getenv("LLM_PROVIDER", "groq")
-    model: str = os.getenv("LLM_MODEL", "")
-    api_key: str = os.getenv("LLM_API_KEY", "")
+    provider: str
+    model: str
+    api_key: str
+    temperature: float
 
     @property
     def base_url(self) -> str:
-        return PROVIDERS[self.provider]
+        return PROVIDER_BASE_URLS[self.provider]
 
-config = LLMConfig()
+    @property
+    def crewai_model(self) -> str:
+        # CrewAI/LiteLLM wants a provider prefix, e.g. "groq/llama-3.3-70b-versatile"
+        return f"{self.provider}/{self.model}"
+
+
+config = LLMConfig(
+    provider=settings.llm_provider,
+    model=settings.llm_model,
+    api_key=settings.llm_api_key,
+    temperature=settings.llm_temperature,
+)
