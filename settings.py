@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     # stt
     stt_model: str = "whisper-large-v3"
     stt_language: str | None = None   # "ar" for Arabic, None = auto-detect
+    # agent
+    USE_CREW: bool = True   # false -> one plain LLM call instead of the CrewAI team
+    MIN_TRANSCRIPT_CHARS: int = MIN_TRANSCRIPT_CHARS
+    DISCLAIMER: str = DISCLAIMER
 
     
     @property
