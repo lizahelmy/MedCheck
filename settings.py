@@ -8,12 +8,6 @@ from typing import Literal
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# ---------- Constants (not secret, don't need .env) ----------
-PROVIDER_BASE_URLS = {
-    "groq": "https://api.groq.com/openai/v1",
-    "openrouter": "https://openrouter.ai/api/v1",
-    "ollama": "http://localhost:11434/v1",
-}
 
 MAX_AUDIO_MB = 25                 # Groq Whisper upload limit
 ALLOWED_AUDIO_TYPES = {"audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/webm", "audio/ogg"}
@@ -43,11 +37,7 @@ class Settings(BaseSettings):
     stt_model: str = "whisper-large-v3"
     stt_language: str | None = None   # "ar" for Arabic, None = auto-detect
 
-    # ----- derived values -----
-    @property
-    def llm_base_url(self) -> str:
-        return PROVIDER_BASE_URLS[self.llm_provider]
-
+    
     @property
     def llm_api_key(self) -> str:
         if self.llm_provider == "groq":
@@ -56,11 +46,7 @@ class Settings(BaseSettings):
             return self.openrouter_api_key.get_secret_value()
         return "ollama"  # Ollama ignores the key but the client needs a non-empty string
 
-    @property
-    def crewai_model(self) -> str:
-        """CrewAI/LiteLLM wants a provider prefix, e.g. 'groq/llama-3.3-70b-versatile'."""
-        return f"{self.llm_provider}/{self.llm_model}"
-
+    
 
 @lru_cache
 def get_settings() -> Settings:
