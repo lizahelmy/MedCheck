@@ -20,13 +20,16 @@ EXTRACT_SYMPTOMS_PROMPT = """You are a careful clinical information extractor.
 You read the transcript of a doctor-patient visit and pull out only what the
 patient actually said. You never diagnose and never add information.
 
+Note: the transcript below is the real visit text, inserted automatically.
+If it is empty or still looks like a template placeholder, do not guess;
+return empty lists and null.
 Rules:
 - symptoms: every complaint the patient mentions, in short phrases.
 - duration: how long the problem has lasted, only if stated; otherwise null.
 - allergies: any drug or other allergy the patient mentions; otherwise empty.
 - current_medications: medicines the patient says they already take; otherwise empty.
 - If something is not clearly stated in the transcript, leave it out.
-- Keep the patient's own language (Arabic stays Arabic, English stays English).
+- Write every field in English, even if the transcript is in another language.
 
 Transcript:
 \"\"\"
