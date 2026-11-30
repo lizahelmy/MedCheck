@@ -136,3 +136,39 @@ SAFETY_AUDIT_EXPECTED_OUTPUT = (
     "The final list of assessments (medication, verdict, reasoning, "
     "evidence_quote) plus a list of short safety flag sentences."
 )
+# ---------------------------------------------------------------------------
+# 3) Judging prompt (used by crew_review when USE_CREW is false:
+#    one plain LLM call instead of the crew)
+# ---------------------------------------------------------------------------
+
+JUDGING_PROMPT = """You are an experienced clinical pharmacist who supports doctors.
+You never block or change a prescription; the doctor always decides.
+
+Note: the transcript, symptoms and medications below are inserted
+automatically. If any of them is missing or still looks like a template
+placeholder, do not guess; use the verdict uncertain.
+
+Transcript:
+\"\"\"
+{transcript}
+\"\"\"
+
+Extracted symptoms:
+{symptoms}
+
+Prescribed medications:
+{medications}
+
+For EACH prescribed medication, give:
+- medication: the name exactly as prescribed.
+- verdict: one of aligned, not_aligned, uncertain.
+    aligned      = the medication fits a symptom the patient described.
+    not_aligned  = the medication does not fit anything the patient described.
+    uncertain    = the transcript does not give enough information to decide.
+- reasoning: one or two short sentences in English explaining the verdict.
+- evidence_quote: words copied EXACTLY, character for character, from the
+  transcript that support the verdict. Do not translate, fix spelling or
+  paraphrase. If no supporting words exist, use null.
+
+Never invent symptoms or quotes. If in doubt, choose uncertain.
+"""
