@@ -1,18 +1,28 @@
+# MedCheck dependencies. Every version is pinned on purpose:
+# LangGraph and CrewAI change fast and clash easily.
+#
+# Python: 3.10 to 3.13 only. CrewAI does NOT support Python 3.14 yet,
+# so `pip install` fails there. Create the venv with Python 3.13.
 
-# Part 1: FastAPI & Data Validation
+# Web layer
 fastapi[standard]==0.165.0
+uvicorn==0.54.0
 pydantic==2.12.5
 
-# Part 2: Ollama API Integration (Local & Cloud)
-requests==2.34.2
+# Settings (.env)
+pydantic-settings==2.16.3
 python-dotenv==1.2.4
 
-uvicorn==0.54.0
-langgraph==1.2.24
-crewai==1.15.45
-# crewai[tools]
-langchain-openai==1.8.5
-pydantic-settings==2.16.3
+# Speech-to-text (Groq Whisper)
 groq==1.7.0
 
+# LLM connection
+langchain-openai==1.8.5
 litellm==1.105.3
+
+# Agent
+langgraph==1.2.24
+crewai==1.15.45
+
+# HTTP
+requests==2.34.2

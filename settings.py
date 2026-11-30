@@ -1,16 +1,25 @@
 """
 Central place for secrets (from .env) and constants.
 Import `settings` anywhere:  from settings import settings
+
+This is the only file that reads .env. Nobody else reads environment
+variables directly. Provider URLs live in llm/config.py, not here.
 """
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-MAX_AUDIO_MB = 25                 # Groq Whisper upload limit
-ALLOWED_AUDIO_TYPES = {"audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/webm", "audio/ogg"}
+# ---------- Constants ----------
+# Speech-to-text (Groq Whisper)
+MAX_AUDIO_MB = 25                 # Groq Whisper upload limit (free tier)
+# transcribe() receives only the file name (not the MIME type), so the
+# check is done on the file extension. These are the formats Groq accepts.
+ALLOWED_AUDIO_EXTENSIONS = {".flac", ".mp3", ".mp4", ".mpeg", ".mpga", ".m4a", ".ogg", ".wav", ".webm"}
+
+# Agent
 LOW_CONFIDENCE_THRESHOLD = 0.6    # below this -> verdict becomes "uncertain"
 MIN_TRANSCRIPT_CHARS = 20         # too short = not enough info to judge
 DISCLAIMER = "Decision support only. The doctor makes the final decision."
@@ -33,15 +42,28 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr = SecretStr("")
     openrouter_api_key: SecretStr = SecretStr("")
 
-    # stt
+    # stt (always Groq Whisper, whatever the LLM provider is)
     stt_model: str = "whisper-large-v3"
-    stt_language: str | None = None   # "ar" for Arabic, None = auto-detect
+    stt_language: str | None = "en"   # "en", "ar", ... ; empty = auto-detect
+    # A short hint that helps Whisper spell medical words. No patient data here.
+    stt_prompt: str = (
+        "A patient describes symptoms to a doctor. Medical terms and drug names "
+        "such as paracetamol, ibuprofen, amoxicillin, metformin, omeprazole."
+    )
+
     # agent
     USE_CREW: bool = True   # false -> one plain LLM call instead of the CrewAI team
     MIN_TRANSCRIPT_CHARS: int = MIN_TRANSCRIPT_CHARS
     DISCLAIMER: str = DISCLAIMER
 
-    
+    @field_validator("stt_language", mode="before")
+    @classmethod
+    def _empty_language_means_auto(cls, value):
+        # STT_LANGUAGE= (empty) in .env means "let Whisper detect the language"
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @property
     def llm_api_key(self) -> str:
         if self.llm_provider == "groq":
@@ -50,7 +72,11 @@ class Settings(BaseSettings):
             return self.openrouter_api_key.get_secret_value()
         return "ollama"  # Ollama ignores the key but the client needs a non-empty string
 
-    
+    @property
+    def stt_api_key(self) -> str:
+        """Speech-to-text always uses Groq, so it always needs the Groq key."""
+        return self.groq_api_key.get_secret_value()
+
 
 @lru_cache
 def get_settings() -> Settings:
