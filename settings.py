@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     # llm
     llm_provider: Literal["groq", "openrouter", "ollama"] = "groq"
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "openai/gpt-oss-120b"   # check `models.list()` on Groq: old models get removed
     llm_temperature: float = 0.0
 
     # keys (SecretStr hides the value when printed or logged)
