@@ -98,14 +98,17 @@ def _plain_review(
 ) -> list[MedicationAssessment]:
     """The no-crew path: one plain LLM call using the judging prompt."""
 
-    user_text = (
-        f"Transcript:\n{transcript}\n\n"
-        f"Extracted symptoms (JSON):\n{symptoms.model_dump_json()}\n\n"
-        "Prescribed medications (JSON):\n"
-        f"{json.dumps([m.model_dump() for m in medications])}"
+    prompt = JUDGING_PROMPT.format(
+        transcript=transcript,
+        symptoms=symptoms.model_dump_json(),
+        medications=json.dumps([m.model_dump() for m in medications], ensure_ascii=False),
     )
-    return _ask_structured(_AssessmentList, JUDGING_PROMPT, user_text, "crew_review").assessments
-
+    return _ask_structured(
+        _AssessmentList,
+        prompt,
+        "Review each prescribed medication as instructed.",
+        "crew_review",
+    ).assessments
 
 def _match_to_prescription(
     returned: list[MedicationAssessment], medications: list[MedicationItem]
@@ -206,11 +209,14 @@ def _overall_verdict(assessments: list[MedicationAssessment], flags: list[str]) 
 def extract_symptoms(state: AgentState) -> dict:
     """One LLM call: turn the transcript into ExtractedSymptoms."""
 
+    prompt = EXTRACT_SYMPTOMS_PROMPT.format(transcript=state["transcript"])
     symptoms = _ask_structured(
-        ExtractedSymptoms, EXTRACT_SYMPTOMS_PROMPT, state["transcript"], "extract_symptoms"
+        ExtractedSymptoms,
+        prompt,
+        "Extract the information from the transcript above.",
+        "extract_symptoms",
     )
     return {"symptoms": symptoms}
-
 
 def crew_review(state: AgentState) -> dict:
     """Judge each prescribed drug against the symptoms.
