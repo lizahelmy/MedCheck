@@ -23,6 +23,10 @@ import re
 
 from pydantic import BaseModel
 
+import unicodedata
+
+from app.models import MedicationAssessment, MedicationItem, Verdict
+
 from agent.crew import run_crew_review
 from agent.prompts import EXTRACT_SYMPTOMS_PROMPT, JUDGING_PROMPT
 from agent.state import AgentState
@@ -39,7 +43,7 @@ from settings import settings
 # One call plus one retry when a model returns invalid output.
 MAX_ATTEMPTS = 2
 # Shortest evidence quote (letters and digits) that counts as real evidence.
-MIN_QUOTE_CHARS = 3
+MIN_QUOTE_CHARS = 6
 
 
 class AgentError(RuntimeError):
@@ -60,11 +64,6 @@ class _AssessmentList(BaseModel):
 # Small helpers
 # --------------------------------------------------------------------------
 
-
-def _loose(text: str) -> str:
-    """Lowercase and keep only words, so punctuation and spacing don't matter."""
-
-    return re.sub(r"\W+", " ", text.lower()).strip()
 
 
 def _ask_structured(schema: type[BaseModel], system_prompt: str, user_text: str, step: str):
@@ -161,32 +160,6 @@ def _allergy_flags(medications: list[MedicationItem], allergies: list[str]) -> l
     return flags
 
 
-def _check_evidence(assessment: MedicationAssessment, transcript: str) -> MedicationAssessment:
-    """Make sure the evidence quote really appears in the transcript.
-
-    - aligned / not_aligned REQUIRE a quote that is found in the transcript.
-      If it is missing or not found, the verdict becomes uncertain.
-    - A quote that is not in the transcript is never kept, even on an
-      uncertain verdict, so a doctor never sees invented evidence.
-    """
-
-    quote = (assessment.evidence_quote or "").strip()
-    loose_quote = _loose(quote)
-    quote_is_real = len(loose_quote.replace(" ", "")) >= MIN_QUOTE_CHARS and loose_quote in _loose(
-        transcript
-    )
-
-    if quote_is_real:
-        return assessment
-
-    update: dict = {"evidence_quote": None}
-    if assessment.verdict in (Verdict.ALIGNED, Verdict.NOT_ALIGNED):
-        update["verdict"] = Verdict.UNCERTAIN
-        update["reasoning"] = (
-            f"{assessment.reasoning} [Changed to uncertain: no matching evidence quote "
-            "was found in the transcript.]"
-        )
-    return assessment.model_copy(update=update)
 
 
 def _overall_verdict(assessments: list[MedicationAssessment], flags: list[str]) -> Verdict:
@@ -268,3 +241,110 @@ def build_report(state: AgentState) -> dict:
         disclaimer=settings.DISCLAIMER,
     )
     return {"report": report}
+"""
+Drop-in replacement for the helper functions used by build_report
+(in agent/nodes.py). Replace your current versions of:
+    MIN_QUOTE_CHARS, _loose, _check_evidence, _allergy_flags
+Keep your existing _uncertain, _overall_verdict and build_report.
+
+Imports needed at the top of the file:
+    import re
+    import unicodedata
+    from settings import DISCLAIMER          # module constant, not settings.DISCLAIMER
+    from app.models import MedicationAssessment, MedicationItem, Verdict
+
+And in build_report, change:
+    disclaimer=settings.DISCLAIMER   ->   disclaimer=DISCLAIMER
+(only if DISCLAIMER is still a module-level constant in settings.py)
+"""
+import re
+import unicodedata
+
+from app.models import MedicationAssessment, MedicationItem, Verdict
+
+# A real quote is short. 6 letters (spaces ignored) blocks one-word junk
+# matches but still accepts "bad headache" or "fever".
+MIN_QUOTE_CHARS = 6
+
+_ARABIC_DIACRITICS = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
+_ALEF_VARIANTS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه"})
+
+
+def _loose(text: str) -> str:
+    """Normalize text for comparison only (never shown to the doctor).
+
+    Lowercase, unify Arabic letter forms, drop diacritics, turn punctuation
+    into spaces and collapse whitespace. Applied to BOTH the quote and the
+    transcript, so a quote is still only accepted if the words really exist.
+    """
+    text = unicodedata.normalize("NFKC", text or "").lower()
+    text = _ARABIC_DIACRITICS.sub("", text)
+    text = text.translate(_ALEF_VARIANTS)
+    text = re.sub(r"[^\w\s]", " ", text)
+    return " ".join(text.split())
+
+
+def _check_evidence(assessment: MedicationAssessment, transcript: str) -> MedicationAssessment:
+    """Make sure the evidence quote really appears in the transcript.
+
+    - aligned / not_aligned REQUIRE a quote found in the transcript.
+      If it is missing or not found, the verdict becomes uncertain.
+    - A quote that is not in the transcript is never kept.
+    """
+    quote = (assessment.evidence_quote or "").strip()
+    loose_quote = _loose(quote)
+    quote_is_real = (
+        len(loose_quote.replace(" ", "")) >= MIN_QUOTE_CHARS
+        and loose_quote in _loose(transcript)
+    )
+
+    if quote_is_real:
+        return assessment
+
+    update: dict = {"evidence_quote": None}
+    if assessment.verdict in (Verdict.ALIGNED, Verdict.NOT_ALIGNED):
+        update["verdict"] = Verdict.UNCERTAIN
+        update["reasoning"] = (
+            f"{assessment.reasoning} [Changed to uncertain: no matching evidence quote "
+            "was found in the transcript.]"
+        )
+    return assessment.model_copy(update=update)
+
+
+# Plain-code allergy families (string comparison only, no LLM).
+# Small on purpose: extend it with the doctor if needed.
+_ALLERGY_FAMILIES: dict[str, set[str]] = {
+    "penicillin": {"penicillin", "amoxicillin", "ampicillin", "augmentin",
+                   "amoxicillin clavulanate", "piperacillin", "flucloxacillin"},
+    "nsaid": {"ibuprofen", "diclofenac", "naproxen", "ketoprofen", "aspirin"},
+    "sulfa": {"sulfamethoxazole", "trimethoprim sulfamethoxazole", "septrin", "bactrim"},
+}
+
+
+def _allergy_flags(medications: list[MedicationItem], allergies: list[str]) -> list[str]:
+    """One safety flag per prescribed drug that matches a reported allergy."""
+    flags: list[str] = []
+    seen: set[tuple[str, str]] = set()
+
+    for med in medications:
+        med_name = _loose(med.name)
+        if not med_name:
+            continue
+        for allergy in allergies:
+            allergy_name = _loose(allergy)
+            if not allergy_name:
+                continue
+
+            direct = allergy_name in med_name or med_name in allergy_name
+            family = any(
+                allergy_name in members or any(allergy_name == m for m in members)
+                for members in _ALLERGY_FAMILIES.values()
+                if any(m in med_name for m in members)
+            )
+            if (direct or family) and (med.name, allergy) not in seen:
+                seen.add((med.name, allergy))
+                flags.append(
+                    f"{med.name}: the patient reported an allergy ({allergy}). "
+                    "Please check before prescribing."
+                )
+    return flags

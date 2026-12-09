@@ -12,6 +12,7 @@ from app import services
 from app.routes import router
 from settings import settings
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 
 app = FastAPI(
@@ -40,3 +41,5 @@ app.add_exception_handler(services.VisitNotFoundError, _error_handler(404))
 app.add_exception_handler(services.InvalidAudioError, _error_handler(400))
 app.add_exception_handler(services.TranscriptionError, _error_handler(502))
 app.add_exception_handler(services.AgentError, _error_handler(500))
+
+app.mount("/ui", StaticFiles(directory="app/static", html=True), name="ui")
