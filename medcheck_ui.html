@@ -3,316 +3,296 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MedCheck test console</title>
+<title>MedCheck</title>
 <style>
-  :root{
-    --bg:#eef2f3; --panel:#ffffff; --ink:#16282d; --muted:#5d7176; --line:#d5dfe1;
-    --accent:#0f6b73; --accent-ink:#ffffff;
-    --ok:#1b7a43; --ok-bg:#e3f4e9;
-    --bad:#a62b2b; --bad-bg:#fbe7e5;
-    --unc:#8a6100; --unc-bg:#fdf1d0;
-    --flag:#7a1f4e; --flag-bg:#f8e6ef;
+  :root {
+    --bg: #f3f6f7; --card: #ffffff; --ink: #14262b; --muted: #5b6e73;
+    --line: #d5dfe2; --brand: #0f6f78; --brand-ink: #ffffff;
+    --ok: #1b7f4b; --ok-bg: #e3f4ea;
+    --bad: #b3261e; --bad-bg: #fbe8e6;
+    --unc: #8a5a00; --unc-bg: #fff2d6;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0f1a1d; --panel:#16252a; --ink:#e4eef0; --muted:#93a8ad; --line:#2a3e44;
-      --accent:#4fb9c2; --accent-ink:#06191c;
-      --ok:#6fd195; --ok-bg:#12331f;
-      --bad:#ff9b94; --bad-bg:#3a1816;
-      --unc:#f0c860; --unc-bg:#35290a;
-      --flag:#f2a6cb; --flag-bg:#361628;
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1a1d; --card: #172428; --ink: #e6f0f2; --muted: #93a8ad;
+      --line: #2a3d42; --brand: #3fb3be; --brand-ink: #06191c;
+      --ok: #6fd69c; --ok-bg: #12301f;
+      --bad: #ff9a92; --bad-bg: #3a1815;
+      --unc: #f2c560; --unc-bg: #36290a;
     }
   }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
-  .wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px}
-  header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
-  h1{margin:0;font-size:1.7rem;letter-spacing:-.01em}
-  .sub{color:var(--muted);margin:2px 0 0;font-size:.95rem}
-  .api{display:flex;align-items:center;gap:8px;font-size:.9rem}
-  .api input{width:230px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
-  .dot.up{background:var(--ok)} .dot.down{background:var(--bad)}
-  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
-  h2{margin:0 0 4px;font-size:1.1rem}
-  .hint{margin:0 0 14px;color:var(--muted);font-size:.9rem}
-  input,textarea,button,select{font:inherit;color:inherit}
-  input[type=text],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
-  textarea{min-height:130px;resize:vertical}
-  input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-  button{cursor:pointer;border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:7px}
-  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-  button:disabled{opacity:.55;cursor:wait}
-  .tabs{display:flex;gap:6px;margin-bottom:12px}
-  .tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-  .row{display:flex;gap:8px;margin-bottom:8px}
-  .row .name{flex:2}.row .dose{flex:1}.row .freq{flex:1}
-  .row button{flex:none}
-  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
-  .status{font-size:.9rem;color:var(--muted)}
-  .status.err{color:var(--bad)} .status.ok{color:var(--ok)}
-  .vid{font-family:ui-monospace,Consolas,monospace;background:var(--bg);padding:2px 7px;border-radius:5px}
-  .overall{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-  .badge{display:inline-block;padding:3px 11px;border-radius:99px;font-weight:600;font-size:.88rem}
-  .badge.aligned{background:var(--ok-bg);color:var(--ok)}
-  .badge.not_aligned{background:var(--bad-bg);color:var(--bad)}
-  .badge.uncertain{background:var(--unc-bg);color:var(--unc)}
-  .overall .big{font-size:1.15rem;font-weight:600}
-  .disclaimer{font-size:.88rem;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin:0 0 14px}
-  .flags{background:var(--flag-bg);color:var(--flag);border-radius:8px;padding:10px 14px;margin-bottom:14px}
-  .flags strong{display:block;margin-bottom:4px}
-  .flags ul{margin:0;padding-left:18px}
-  .med{border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:12px 14px;margin-bottom:10px}
-  .med.aligned{border-left-color:var(--ok)} .med.not_aligned{border-left-color:var(--bad)} .med.uncertain{border-left-color:var(--unc)}
-  .med h3{margin:0 0 6px;font-size:1rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .med p{margin:4px 0}
-  blockquote{margin:8px 0 0;padding:6px 12px;background:var(--bg);border-radius:6px;font-style:italic}
-  .noquote{color:var(--muted);font-size:.88rem}
-  details{margin-top:10px}
-  pre{background:var(--bg);padding:12px;border-radius:7px;overflow:auto;font-size:.82rem;max-height:340px}
-  .samples{display:flex;gap:8px;flex-wrap:wrap}
-  .hidden{display:none}
-  .small{font-size:.82rem;color:var(--muted)}
-  @media (max-width:560px){ .row{flex-wrap:wrap} .row .name{flex-basis:100%} .api input{width:170px} }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px; display: grid; gap: 20px;
+         grid-template-columns: 1fr 1fr; align-items: start; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { margin: 0 0 12px; font-size: 17px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+  input, textarea { width: 100%; padding: 9px 10px; font: inherit; color: var(--ink);
+         background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+  textarea { min-height: 90px; resize: vertical; }
+  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px; padding: 9px 16px;
+           border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); }
+  button.ghost { background: transparent; color: var(--brand); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .tabs button { padding: 6px 12px; font-weight: 500; }
+  .transcript { margin-top: 14px; padding: 10px 12px; background: var(--bg); border-left: 3px solid var(--brand);
+                border-radius: 4px; font-size: 14px; white-space: pre-wrap; }
+  .visit-id { margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .visit-id b { color: var(--ink); font-family: ui-monospace, Consolas, monospace; }
+  .med { display: grid; grid-template-columns: 2fr 1fr 1.4fr auto; gap: 8px; margin-top: 8px; }
+  .med input { margin: 0; }
+  .med button { padding: 6px 10px; }
+  @media (max-width: 600px) { .med { grid-template-columns: 1fr 1fr; } }
+  .error { margin-top: 12px; padding: 10px 12px; background: var(--bad-bg); color: var(--bad);
+           border-radius: 6px; font-size: 14px; }
+  .hidden { display: none; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+  .aligned { background: var(--ok-bg); color: var(--ok); }
+  .not_aligned { background: var(--bad-bg); color: var(--bad); }
+  .uncertain { background: var(--unc-bg); color: var(--unc); }
+  .overall { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-weight: 600; }
+  .overall .badge { font-size: 15px; padding: 4px 14px; }
+  .assess { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-top: 10px; }
+  .assess-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+  .assess p { margin: 6px 0 0; font-size: 15px; }
+  .quote { margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted);
+           font-style: italic; font-size: 14px; }
+  .flags { margin: 0 0 6px; padding: 10px 14px 10px 30px; background: var(--bad-bg); color: var(--bad);
+           border-radius: 8px; font-size: 15px; }
+  .disclaimer { margin-top: 16px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
-<div class="wrap">
-
 <header>
-  <div>
-    <h1>MedCheck test console</h1>
-    <p class="sub">Check a prescription against what the patient said in the visit.</p>
-  </div>
-  <div class="api">
-    <span class="dot" id="dot"></span>
-    <label for="base" class="small">Backend</label>
-    <input type="text" id="base" value="http://127.0.0.1:8000">
-    <button id="ping">Test</button>
-  </div>
+  <h1>MedCheck</h1>
+  <p>Checks the prescription against what the patient said. Decision support only.</p>
 </header>
 
-<section>
-  <h2>1. Visit record</h2>
-  <p class="hint">Type what the patient said, or upload a recording. Use invented data only.</p>
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tab-text" aria-selected="true">Type transcript</button>
-    <button role="tab" id="tab-audio" aria-selected="false">Upload audio</button>
-  </div>
-
-  <div id="pane-text">
-    <textarea id="transcript" placeholder="Example: I've had a sore throat and a fever for three days..."></textarea>
-    <div class="samples" style="margin-top:8px">
-      <span class="small" style="align-self:center">Load an example:</span>
-      <button data-sample="aligned">Aligned</button>
-      <button data-sample="wrong">Wrong drug</button>
-      <button data-sample="allergy">Allergy conflict</button>
-      <button data-sample="vague">Vague</button>
+<main>
+  <!-- STEP 1: VISIT -->
+  <section>
+    <h2>1. Visit record</h2>
+    <div class="tabs">
+      <button class="ghost" id="tab-audio" type="button">Audio</button>
+      <button class="ghost" id="tab-text" type="button">Typed text</button>
     </div>
-  </div>
-  <div id="pane-audio" class="hidden">
-    <input type="file" id="audio" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg">
-    <p class="small">The audio goes to speech-to-text first; the transcript is returned with the visit.</p>
-  </div>
 
-  <div class="actions">
-    <button class="primary" id="saveVisit">Save visit</button>
-    <span class="status" id="visitStatus"></span>
-  </div>
-</section>
+    <div id="pane-audio">
+      <label for="audio">Patient recording</label>
+      <input id="audio" type="file" accept="audio/*">
+    </div>
+    <div id="pane-text" class="hidden">
+      <label for="text">Transcript</label>
+      <textarea id="text" placeholder="What the patient said..."></textarea>
+    </div>
 
-<section>
-  <h2>2. Prescription</h2>
-  <p class="hint">List the medications the doctor prescribed.</p>
-  <div id="meds"></div>
-  <div class="actions">
-    <button id="addMed">Add medication</button>
-    <button class="primary" id="check">Check prescription</button>
-    <span class="status" id="checkStatus"></span>
-  </div>
-</section>
+    <div class="row"><button id="save-visit" type="button">Save visit</button></div>
+    <div id="visit-error" class="error hidden"></div>
+    <div id="visit-result" class="hidden">
+      <div class="visit-id">Visit ID: <b id="visit-id"></b></div>
+      <div class="transcript" id="transcript"></div>
+    </div>
+  </section>
 
-<section id="reportSec" class="hidden">
-  <h2>3. Alignment report</h2>
-  <div id="report"></div>
-  <details>
-    <summary>Raw response</summary>
-    <pre id="raw"></pre>
-  </details>
-</section>
+  <!-- STEP 2: PRESCRIPTION -->
+  <section>
+    <h2>2. Prescription</h2>
+    <label for="vid">Visit ID</label>
+    <input id="vid" placeholder="Filled in after step 1">
+    <label>Medications</label>
+    <div id="meds"></div>
+    <div class="row">
+      <button class="ghost" id="add-med" type="button">Add medication</button>
+      <button id="check" type="button">Check prescription</button>
+    </div>
+    <div id="rx-error" class="error hidden"></div>
+  </section>
 
-</div>
+  <!-- RESULT -->
+  <section class="wide hidden" id="report">
+    <h2>Alignment report</h2>
+    <div class="overall">Overall: <span class="badge" id="overall"></span></div>
+    <ul class="flags hidden" id="flags"></ul>
+    <div id="assessments"></div>
+    <div class="disclaimer" id="disclaimer"></div>
+  </section>
+</main>
 
 <script>
-const $ = id => document.getElementById(id);
-const SAMPLES = {
-  aligned:{
-    t:"I've had a sore throat and a fever for about three days. It hurts to swallow and I feel tired. I don't have any allergies and I'm not taking other medicines.",
-    m:[{name:"Paracetamol",dose:"500 mg",frequency:"3 times a day"}]},
-  wrong:{
-    t:"I have had a dry cough and a stuffy nose for a week. No fever. No allergies.",
-    m:[{name:"Metformin",dose:"850 mg",frequency:"twice a day"}]},
-  allergy:{
-    t:"I have an ear infection with pain for two days. I am allergic to penicillin, it gave me a rash before.",
-    m:[{name:"Amoxicillin",dose:"500 mg",frequency:"3 times a day"}]},
-  vague:{
-    t:"I don't feel great lately.",
-    m:[{name:"Ibuprofen",dose:"400 mg",frequency:"twice a day"}]}
-};
+  // Empty string = same server as the page. If you open this file directly,
+  // set it to "http://localhost:8000" (and enable CORS in the API).
+  const API = "";
 
-const base = () => $("base").value.trim().replace(/\/+$/,"");
-let visitId = null;
+  const $ = (id) => document.getElementById(id);
+  const show = (el, on = true) => el.classList.toggle("hidden", !on);
+  const label = { aligned: "Aligned", not_aligned: "Not aligned", uncertain: "Uncertain" };
 
-/* ---------- connection ---------- */
-async function ping(){
-  const dot = $("dot");
-  try{
-    const r = await fetch(base()+"/health");
-    dot.className = "dot " + (r.ok ? "up":"down");
-  }catch(e){ dot.className = "dot down"; }
-}
-$("ping").onclick = ping;
-
-/* ---------- tabs ---------- */
-function setTab(which){
-  const text = which==="text";
-  $("pane-text").classList.toggle("hidden",!text);
-  $("pane-audio").classList.toggle("hidden",text);
-  $("tab-text").setAttribute("aria-selected",text);
-  $("tab-audio").setAttribute("aria-selected",!text);
-}
-$("tab-text").onclick = () => setTab("text");
-$("tab-audio").onclick = () => setTab("audio");
-
-/* ---------- helpers ---------- */
-function setStatus(el,msg,kind){ el.textContent = msg||""; el.className = "status "+(kind||""); }
-async function readError(r){
-  let body = await r.text();
-  try{
-    const j = JSON.parse(body);
-    if(typeof j.detail === "string") return j.detail;
-    if(Array.isArray(j.detail)) return j.detail.map(d => (d.loc?d.loc.join(".")+": ":"")+d.msg).join("; ");
-    return body;
-  }catch{ return body || r.statusText; }
-}
-function esc(s){ const d=document.createElement("div"); d.textContent = s==null?"":String(s); return d.innerHTML; }
-
-/* ---------- medications ---------- */
-function addMed(m={}){
-  const row = document.createElement("div");
-  row.className = "row";
-  row.innerHTML = `
-    <input type="text" class="name" placeholder="Medication" aria-label="Medication name" value="${esc(m.name||"")}">
-    <input type="text" class="dose" placeholder="Dose" aria-label="Dose" value="${esc(m.dose||"")}">
-    <input type="text" class="freq" placeholder="Frequency" aria-label="Frequency" value="${esc(m.frequency||"")}">
-    <button type="button" aria-label="Remove medication">Remove</button>`;
-  row.querySelector("button").onclick = () => row.remove();
-  $("meds").appendChild(row);
-}
-function readMeds(){
-  return [...document.querySelectorAll("#meds .row")].map(r => ({
-    name:r.querySelector(".name").value.trim(),
-    dose:r.querySelector(".dose").value.trim() || null,
-    frequency:r.querySelector(".freq").value.trim() || null
-  })).filter(m => m.name);
-}
-$("addMed").onclick = () => addMed();
-addMed();
-
-document.querySelectorAll("[data-sample]").forEach(b => b.onclick = () => {
-  const s = SAMPLES[b.dataset.sample];
-  $("transcript").value = s.t;
-  $("meds").innerHTML = "";
-  s.m.forEach(addMed);
-  visitId = null;
-  setStatus($("visitStatus"),"Example loaded. Save the visit to continue.");
-});
-
-/* ---------- step 1: save visit ---------- */
-$("saveVisit").onclick = async () => {
-  const btn = $("saveVisit"), st = $("visitStatus");
-  const audioMode = $("tab-audio").getAttribute("aria-selected")==="true";
-  setStatus(st,"");
-  btn.disabled = true;
-  try{
-    let r;
-    if(audioMode){
-      const f = $("audio").files[0];
-      if(!f){ setStatus(st,"Choose an audio file first.","err"); return; }
-      const fd = new FormData(); fd.append("file", f);
-      setStatus(st,"Transcribing audio...");
-      r = await fetch(base()+"/visits",{method:"POST",body:fd});
-    }else{
-      const t = $("transcript").value.trim();
-      if(!t){ setStatus(st,"Type a transcript first.","err"); return; }
-      setStatus(st,"Saving...");
-      // both keys are sent so it works whichever name models.py uses
-      r = await fetch(base()+"/visits/text",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({text:t, transcript:t})});
-    }
-    if(!r.ok){ setStatus(st,"Error "+r.status+": "+await readError(r),"err"); return; }
-    const j = await r.json();
-    visitId = j.visit_id;
-    if(!visitId){ setStatus(st,"The response has no visit_id.","err"); return; }
-    st.className = "status ok";
-    st.innerHTML = `Saved. Visit ID: <span class="vid">${esc(visitId)}</span>`;
-    const tr = j.transcript || j.text;
-    if(audioMode && tr){ $("transcript").value = tr; }
-  }catch(e){
-    setStatus(st,"Cannot reach the backend. Is the server running and CORS enabled?","err");
-  }finally{ btn.disabled = false; }
-};
-
-/* ---------- step 2: check ---------- */
-$("check").onclick = async () => {
-  const btn = $("check"), st = $("checkStatus");
-  setStatus(st,"");
-  if(!visitId){ setStatus(st,"Save a visit first.","err"); return; }
-  const meds = readMeds();
-  if(!meds.length){ setStatus(st,"Add at least one medication.","err"); return; }
-  btn.disabled = true;
-  setStatus(st,"Checking... this takes a few seconds.");
-  try{
-    const r = await fetch(base()+"/prescription",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({visit_id:visitId, medications:meds})});
-    if(!r.ok){ setStatus(st,"Error "+r.status+": "+await readError(r),"err"); return; }
-    const j = await r.json();
-    setStatus(st,"");
-    render(j);
-  }catch(e){
-    setStatus(st,"Cannot reach the backend. Is the server running and CORS enabled?","err");
-  }finally{ btn.disabled = false; }
-};
-
-/* ---------- report ---------- */
-const LABEL = {aligned:"Aligned", not_aligned:"Not aligned", uncertain:"Uncertain"};
-function render(rep){
-  $("reportSec").classList.remove("hidden");
-  $("raw").textContent = JSON.stringify(rep,null,2);
-  let h = `<div class="overall"><span class="big">Overall</span>
-      <span class="badge ${esc(rep.overall)}">${LABEL[rep.overall]||esc(rep.overall)}</span></div>`;
-  if(rep.disclaimer) h += `<p class="disclaimer">${esc(rep.disclaimer)}</p>`;
-  if(rep.safety_flags && rep.safety_flags.length){
-    h += `<div class="flags"><strong>Safety flags</strong><ul>${
-      rep.safety_flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>`;
+  let mode = "audio";
+  function setMode(m) {
+    mode = m;
+    show($("pane-audio"), m === "audio");
+    show($("pane-text"), m === "text");
+    $("tab-audio").style.background = m === "audio" ? "var(--brand)" : "transparent";
+    $("tab-audio").style.color = m === "audio" ? "var(--brand-ink)" : "var(--brand)";
+    $("tab-text").style.background = m === "text" ? "var(--brand)" : "transparent";
+    $("tab-text").style.color = m === "text" ? "var(--brand-ink)" : "var(--brand)";
   }
-  (rep.assessments||[]).forEach(a => {
-    h += `<div class="med ${esc(a.verdict)}">
-      <h3>${esc(a.medication)} <span class="badge ${esc(a.verdict)}">${LABEL[a.verdict]||esc(a.verdict)}</span></h3>
-      <p>${esc(a.reasoning)}</p>
-      ${a.evidence_quote
-        ? `<blockquote>${esc(a.evidence_quote)}</blockquote>`
-        : `<p class="noquote">No quote from the transcript.</p>`}
-    </div>`;
-  });
-  $("report").innerHTML = h;
-  $("reportSec").scrollIntoView({behavior:"smooth",block:"start"});
-}
+  $("tab-audio").onclick = () => setMode("audio");
+  $("tab-text").onclick = () => setMode("text");
+  setMode("audio");
 
-ping();
+  function showError(id, msg) { const e = $(id); e.textContent = msg; show(e, !!msg); }
+
+  async function call(path, options) {
+    const res = await fetch(API + path, options);
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) {
+      let msg = data && data.detail;
+      if (Array.isArray(msg)) msg = msg.map((d) => d.msg).join("; ");
+      throw new Error(msg || "Request failed (" + res.status + ")");
+    }
+    return data;
+  }
+
+  // ---- Step 1: save visit ----
+  $("save-visit").onclick = async () => {
+    showError("visit-error", "");
+    show($("visit-result"), false);
+    const btn = $("save-visit");
+    let request;
+    if (mode === "audio") {
+      const file = $("audio").files[0];
+      if (!file) return showError("visit-error", "Choose an audio file first.");
+      const form = new FormData();
+      form.append("audio", file);
+      request = call("/visits", { method: "POST", body: form });
+    } else {
+      const text = $("text").value.trim();
+      if (!text) return showError("visit-error", "Type the transcript first.");
+      request = call("/visits/text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: text }),
+      });
+    }
+    btn.disabled = true; btn.textContent = "Saving...";
+    try {
+      const data = await request;
+      $("visit-id").textContent = data.visit_id;
+      $("transcript").textContent = data.transcript;
+      show($("visit-result"));
+      $("vid").value = data.visit_id;
+    } catch (e) {
+      showError("visit-error", e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = "Save visit";
+    }
+  };
+
+  // ---- Step 2: medications ----
+  function addMed(name = "", dose = "", freq = "") {
+    const row = document.createElement("div");
+    row.className = "med";
+    row.innerHTML =
+      '<input class="m-name" placeholder="Name" aria-label="Medication name">' +
+      '<input class="m-dose" placeholder="Dose" aria-label="Dose">' +
+      '<input class="m-freq" placeholder="Frequency" aria-label="Frequency">' +
+      '<button class="ghost" type="button" aria-label="Remove medication">&times;</button>';
+    row.querySelector(".m-name").value = name;
+    row.querySelector(".m-dose").value = dose;
+    row.querySelector(".m-freq").value = freq;
+    row.querySelector("button").onclick = () => row.remove();
+    $("meds").appendChild(row);
+  }
+  $("add-med").onclick = () => addMed();
+  addMed();
+
+  // ---- Step 2: check ----
+  $("check").onclick = async () => {
+    showError("rx-error", "");
+    show($("report"), false);
+    const visit_id = $("vid").value.trim();
+    if (!visit_id) return showError("rx-error", "Enter the visit ID (save the visit first).");
+
+    const medications = [...document.querySelectorAll(".med")]
+      .map((r) => ({
+        name: r.querySelector(".m-name").value.trim(),
+        dose: r.querySelector(".m-dose").value.trim() || null,
+        frequency: r.querySelector(".m-freq").value.trim() || null,
+      }))
+      .filter((m) => m.name);
+    if (!medications.length) return showError("rx-error", "Add at least one medication.");
+
+    const btn = $("check");
+    btn.disabled = true; btn.textContent = "Checking...";
+    try {
+      const r = await call("/prescription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visit_id, medications }),
+      });
+      renderReport(r);
+    } catch (e) {
+      showError("rx-error", e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = "Check prescription";
+    }
+  };
+
+  function renderReport(r) {
+    const overall = $("overall");
+    overall.textContent = label[r.overall] || r.overall;
+    overall.className = "badge " + r.overall;
+
+    const flags = $("flags");
+    flags.innerHTML = "";
+    (r.safety_flags || []).forEach((f) => {
+      const li = document.createElement("li");
+      li.textContent = f;
+      flags.appendChild(li);
+    });
+    show(flags, (r.safety_flags || []).length > 0);
+
+    const box = $("assessments");
+    box.innerHTML = "";
+    r.assessments.forEach((a) => {
+      const div = document.createElement("div");
+      div.className = "assess";
+      const head = document.createElement("div");
+      head.className = "assess-head";
+      const name = document.createElement("span");
+      name.textContent = a.medication;
+      const badge = document.createElement("span");
+      badge.className = "badge " + a.verdict;
+      badge.textContent = label[a.verdict] || a.verdict;
+      head.append(name, badge);
+      const why = document.createElement("p");
+      why.textContent = a.reasoning;
+      div.append(head, why);
+      if (a.evidence_quote) {
+        const q = document.createElement("div");
+        q.className = "quote";
+        q.textContent = "\u201C" + a.evidence_quote + "\u201D";
+        div.appendChild(q);
+      }
+      box.appendChild(div);
+    });
+
+    $("disclaimer").textContent = r.disclaimer;
+    show($("report"));
+    $("report").scrollIntoView({ behavior: "smooth" });
+  }
 </script>
 </body>
 </html>

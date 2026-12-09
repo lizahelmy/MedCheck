@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse
 from app import services
 from app.routes import router
 from settings import settings
+from fastapi.middleware.cors import CORSMiddleware
+
 
 app = FastAPI(
     title=settings.app_name,
@@ -28,7 +30,12 @@ def _error_handler(status_code: int):
 
     return handler
 
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
 app.add_exception_handler(services.VisitNotFoundError, _error_handler(404))
 app.add_exception_handler(services.InvalidAudioError, _error_handler(400))
 app.add_exception_handler(services.TranscriptionError, _error_handler(502))
